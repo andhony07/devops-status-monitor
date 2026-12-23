@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.*
+
+# Runtime monitoring data (keep data/.gitkeep tracked)
+data/*.json
+data/*.tmp
+
+# Editors & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

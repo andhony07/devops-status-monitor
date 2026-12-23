@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ data.application.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot {{ 'dot-ok' if data.server.storage_writable else 'dot-warn' }}" aria-hidden="true"></span>
+        <div>
+          <h1>{{ data.application.name }}</h1>
+          <p class="subtitle">Containerized Flask service &bull; v{{ data.application.version }} &bull; {{ data.application.environment }}</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="status-pill {{ 'pill-ok' if data.server.storage_writable else 'pill-warn' }}">
+          {{ data.application.status | upper }}
+        </span>
+        <a class="btn" href="/">Refresh</a>
+      </div>
+    </header>
+
+    <main>
+      {% if not data.server.storage_writable %}
+      <section class="alert-banner" role="alert">
+        <strong>Storage Warning:</strong> Unable to write monitoring data to
+        <code>{{ data.server.data_directory }}</code>.
+        {% if data.server.storage_error %}{{ data.server.storage_error }}{% endif %}
+      </section>
+      {% endif %}
+
+      <section class="kpi-grid" aria-label="Core status summary">
+        <article class="card kpi-card">
+          <span class="card-label">Application Status</span>
+          <strong class="kpi-value {{ 'text-ok' if data.application.status == 'operational' else 'text-warn' }}">
+            {{ data.application.status | title }}
+          </strong>
+          <span class="card-meta">Checked {{ data.application.checked_at_utc }}</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="card-label">Server Health</span>
+          <strong class="kpi-value {{ 'text-ok' if data.server.health == 'healthy' else 'text-warn' }}">
+            {{ data.server.health | title }}
+          </strong>
+          <span class="card-meta">Storage writable: {{ 'Yes' if data.server.storage_writable else 'No' }}</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="card-label">Current Uptime</span>
+          <strong class="kpi-value mono">{{ data.application.uptime_formatted }}</strong>
+          <span class="card-meta">Started {{ data.application.start_time_utc }}</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="card-label">Persisted Requests</span>
+          <strong class="kpi-value mono">{{ data.monitoring_stats.total_recorded_hits }}</strong>
+          <span class="card-meta">Across {{ data.monitoring_stats.app_starts }} app start(s)</span>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="card">
+          <div class="card-header">
+            <h2>Server &amp; Runtime Details</h2>
+            <span class="badge mono">PID {{ data.server.pid }}</span>
+          </div>
+          <dl class="detail-list">
+            <div class="detail-row">
+              <dt>Hostname / Container ID</dt>
+              <dd class="mono">{{ data.server.hostname }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Operating System</dt>
+              <dd>{{ data.server.os }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Python Version</dt>
+              <dd class="mono">{{ data.server.python_version }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Persistent Data Dir</dt>
+              <dd class="mono wrap-path">{{ data.server.data_directory }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Status Log File</dt>
+              <dd class="mono wrap-path">{{ data.server.status_file }}</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>API Health</h2>
+            <span class="status-pill {{ 'pill-ok' if data.api_health.status == 'healthy' else 'pill-warn' }}">
+              {{ data.api_health.status | upper }}
+            </span>
+          </div>
+          <div class="endpoint-list">
+            {% for ep in data.api_health.endpoints %}
+            <a class="endpoint-item" href="{{ ep.path }}" {% if ep.path != '/' %}target="_blank" rel="noopener noreferrer"{% endif %}>
+              <div class="endpoint-left">
+                <span class="method-tag">{{ ep.method }}</span>
+                <span class="mono endpoint-path">{{ ep.path }}</span>
+                <span class="endpoint-purpose">{{ ep.purpose }}</span>
+              </div>
+              <span class="endpoint-status {{ 'text-ok' if ep.status in ['ok', 'healthy'] else 'text-warn' }}">
+                {{ ep.status | upper }}
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+        </article>
+      </section>
+
+      <section class="card stats-panel">
+        <div class="card-header">
+          <h2>Persisted Monitoring Statistics</h2>
+          <span class="card-meta">Stored in <code>status_log.json</code> since {{ data.monitoring_stats.first_recorded_at }}</span>
+        </div>
+        <div class="mini-stats-grid">
+          <div class="mini-stat">
+            <span class="mini-stat-label">App Starts</span>
+            <span class="mini-stat-value mono">{{ data.monitoring_stats.app_starts }}</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Dashboard Views (/)</span>
+            <span class="mini-stat-value mono">{{ data.monitoring_stats.dashboard_views }}</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Health Checks (/health)</span>
+            <span class="mini-stat-value mono">{{ data.monitoring_stats.health_checks }}</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">API Calls (/api/status)</span>
+            <span class="mini-stat-value mono">{{ data.monitoring_stats.status_requests }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Recent Recorded Events</h2>
+          <span class="card-meta">Last updated {{ data.monitoring_stats.last_updated_at }}</span>
+        </div>
+        {% if data.recent_events %}
+        <div class="table-wrap">
+          <table class="events-table">
+            <thead>
+              <tr>
+                <th>Timestamp (UTC)</th>
+                <th>Event</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for event in data.recent_events %}
+              <tr>
+                <td class="mono nowrap">{{ event.timestamp }}</td>
+                <td><span class="event-tag">{{ event.type }}</span></td>
+                <td class="mono">{{ event.detail }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No persisted events recorded yet.</p>
+        {% endif %}
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>DevOps Status Monitor &bull; All metrics shown above are measured directly from the running Flask process and persisted JSON log.</p>
+    </footer>
+  </div>
+</body>
+</html>

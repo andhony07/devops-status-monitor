@@ -1,0 +1,24 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local runtime data
+data/*.json
+data/*.tmp
+
+# Git & editor files
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
+.env
+.env.*
+
+# Documentation (not required inside the runtime container)
+README.md
+compose.yaml
